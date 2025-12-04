@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blueprint SIMPUS Mandiri - Puskesmas Urug</title>
+    
+    <!-- Chosen Palette: 'Medical Governance' - Trusted Teal, Professional Slate, Alert Red/Orange -->
+    <!-- Application Structure Plan: 
+         This SPA is structured as a persuasive narrative flow ("The Story of Transformation"):
+         1. Executive Summary (Hero): Immediate context and the core "Why".
+         2. Diagnosis (Risk Analysis): Interactive 5x5 Matrix allowing stakeholders to explore the severity of current risks (Legal, Data, Cost).
+         3. The Gap (Comparison): Cards contrasting the Current Vendor State vs. The Regulatory Ideal.
+         4. The Cure (Blueprint Architecture): A CSS-based structural diagram showing the proposed Safe Architecture hosted at Kominfo.
+         5. Prognosis (Impact): Interactive Charts comparing long-term Costs and a Mock-up of the Future Dashboard (solving the visualization issue).
+         6. Prescription (Roadmap): A clear timeline for implementation.
+    -->
+    <!-- Visualization & Content Choices:
+         - Risk Matrix: HTML Grid + JS Interaction. Goal: Visualize urgency. Method: Heatmap logic.
+         - Architecture Diagram: HTML Flexbox/Grid + CSS styling. Goal: Show data sovereignty. NO SVG used.
+         - Cost Projection: Chart.js Line Chart. Goal: Prove financial efficiency over 5 years.
+         - Dashboard Simulation: Chart.js Bar Chart embedded in a UI mockup. Goal: Show the benefit of data ownership.
+         - CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. FontAwesome used for icons.
+    -->
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        puskesmas: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            500: '#14b8a6', // Primary Teal
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            900: '#134e4a',
+                        },
+                        gov: {
+                            800: '#1e293b', // Slate text
+                            900: '#0f172a', // Dark backgrounds
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap');
+
+        body { font-family: 'Inter', sans-serif; }
+
+        /* Chart Container Constraint Logic */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 100%; 
+            margin: 0 auto;
+            height: 300px;
+        }
+        @media (min-width: 768px) {
+            .chart-container { height: 350px; }
+        }
+
+        /* Interactive Risk Cell Styling */
+        .risk-cell {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            position: relative;
+        }
+        .risk-cell:hover {
+            transform: scale(1.05);
+            z-index: 10;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            border: 2px solid white;
+        }
+        .risk-cell.active-cell {
+            border: 2px solid #0f172a;
+            transform: scale(1.05);
+        }
+
+        /* Architecture Flow Lines (CSS Only - No SVG) */
+        .connector-line-v {
+            width: 2px;
+            background-color: #cbd5e1;
+            margin: 0 auto;
+            min-height: 20px;
+        }
+        .connector-line-h {
+            height: 2px;
+            background-color: #cbd5e1;
+            width: 100%;
+            position: absolute;
+            top: 50%;
+            left: 0;
+            z-index: 0;
+        }
+        
+        /* Blueprint Nodes */
+        .arch-node {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.75rem;
+            padding: 1rem;
+            position: relative;
+            z-index: 10;
+            transition: transform 0.3s;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+        .arch-node:hover {
+            border-color: #14b8a6;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Custom Scrollbar for horizontal sections */
+        .custom-scroll::-webkit-scrollbar {
+            height: 8px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9; 
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+    <!-- Navbar -->
+    <nav class="fixed top-0 w-full bg-white/90 backdrop-blur-md border-b border-slate-200 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center gap-2">
+                    <div class="bg-puskesmas-500 text-white p-1.5 rounded">
+                        <i class="fa-solid fa-hospital"></i>
+                    </div>
+                    <span class="font-bold text-gov-900 tracking-tight">SIMPUS MANDIRI <span class="text-puskesmas-600 font-normal">| Puskesmas Urug</span></span>
+                </div>
+                <div class="hidden md:flex space-x-1">
+                    <button onclick="navTo('hero')" class="px-3 py-2 text-sm font-medium text-slate-600 hover:text-puskesmas-600 hover:bg-puskesmas-50 rounded-md transition">Beranda</button>
+                    <button onclick="navTo('risk')" class="px-3 py-2 text-sm font-medium text-slate-600 hover:text-puskesmas-600 hover:bg-puskesmas-50 rounded-md transition">Risiko</button>
+                    <button onclick="navTo('gap')" class="px-3 py-2 text-sm font-medium text-slate-600 hover:text-puskesmas-600 hover:bg-puskesmas-50 rounded-md transition">Gap Analysis</button>
+                    <button onclick="navTo('blueprint')" class="px-3 py-2 text-sm font-medium text-slate-600 hover:text-puskesmas-600 hover:bg-puskesmas-50 rounded-md transition">Blueprint</button>
+                    <button onclick="navTo('impact')" class="px-3 py-2 text-sm font-medium text-white bg-puskesmas-600 hover:bg-puskesmas-700 rounded-md shadow-sm transition ml-2">Dampak & Dashboard</button>
+                </div>
+                <!-- Mobile menu button placeholder (simplified) -->
+                <button class="md:hidden text-slate-500"><i class="fa-solid fa-bars"></i></button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 1. Hero Section -->
+    <header id="hero" class="pt-28 pb-16 lg:pt-32 lg:pb-24 bg-gradient-to-b from-slate-50 to-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-100 text-red-700 text-xs font-bold uppercase tracking-wide mb-6 animate-pulse">
+                <i class="fa-solid fa-triangle-exclamation"></i> Isu Prioritas: Risiko Biaya, Keamanan
+                dan Kepemilikan Data Pasien oleh Vendor Pihak Ketiga
+            </div>
+            <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-gov-900 tracking-tight mb-6">
+                Blueprint Transformasi Digital <br>
+                <span class="text-transparent bg-clip-text bg-gradient-to-r from-puskesmas-600 to-blue-600">SISTEM INFORMASI MANAJEMEN PUSKESMAS </span>
+            </h1>
+            <p class="mt-4 text-xl text-slate-600 max-w-3xl mx-auto leading-relaxed">
+                Proposal strategis pengembangan Sistem Informasi Puskesmas (SIMPUS) Mandiri untuk memitigasi risiko hukum (UU PDP), menjamin kepemilikan data, dan efisiensi anggaran jangka panjang.
+            </p>
+            <div class="mt-10 flex justify-center gap-4">
+                <button onclick="navTo('risk')" class="px-8 py-3.5 text-base font-bold text-white bg-gov-900 rounded-lg shadow-lg hover:bg-gov-800 hover:-translate-y-1 transition transform">
+                    Lihat Analisis Risiko
+                </button>
+                <button onclick="navTo('blueprint')" class="px-8 py-3.5 text-base font-bold text-gov-900 bg-white border border-slate-200 rounded-lg shadow-sm hover:border-puskesmas-500 hover:text-puskesmas-600 transition">
+                    Lihat Solusi Teknis
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 2. Risk Analysis (Interactive Matrix) -->
+    <section id="risk" class="py-20 bg-slate-50 border-y border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid lg:grid-cols-12 gap-12">
+                
+                <!-- Introduction Text -->
+                <div class="lg:col-span-4">
+                    <h2 class="text-3xl font-bold text-gov-900 mb-4">Peta Risiko Awal (Risk Mapping)</h2>
+                    <p class="text-slate-600 mb-6 text-sm leading-relaxed">
+                        Berdasarkan telaah dokumen PKS (Perjanjian Kerja Sama), Regulasi (Peraturan Menteri Kesehatan No.24 Tahun 2022 & UU Perlindungan Data Pribadi), dan wawancara lapangan, ditemukan 4 kategori risiko utama.
+                    </p>
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                        <h3 class="font-bold text-gov-900 mb-3 text-sm uppercase tracking-wide">Petunjuk Interaksi:</h3>
+                        <p class="text-xs text-slate-500 mb-4">Klik pada kotak di dalam matriks untuk melihat detail analisis risiko.</p>
+                        <div class="flex items-center gap-2 mb-2">
+                            <div class="w-4 h-4 bg-red-600 rounded"></div> <span class="text-xs">Ekstrem (Segera Atasi)</span>
+                        </div>
+                        <div class="flex items-center gap-2 mb-2">
+                            <div class="w-4 h-4 bg-orange-500 rounded"></div> <span class="text-xs">Tinggi (Perlu Mitigasi)</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="w-4 h-4 bg-yellow-400 rounded"></div> <span class="text-xs">Sedang (Monitoring)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interactive Matrix & Detail View -->
+                <div class="lg:col-span-8 grid md:grid-cols-2 gap-6">
+                    
+                    <!-- The Matrix -->
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                        <div class="text-xs font-bold text-center mb-2 text-slate-400">LIKELIHOOD (Kemungkinan) →</div>
+                        <div class="grid grid-cols-6 gap-1 text-center text-[10px] font-bold text-slate-500 h-64">
+                            <!-- Y Labels -->
+                            <div class="row-span-5 flex items-center justify-center -rotate-90 w-4">IMPACT</div>
+                            
+                            <!-- Row 5 (Top) -->
+                            <div class="flex items-center justify-end pr-1">5</div>
+                            <div class="bg-yellow-200 rounded risk-cell" onclick="showRisk('gen')"></div>
+                            <div class="bg-orange-300 rounded risk-cell" onclick="showRisk('gen')"></div>
+                            <div class="bg-orange-400 rounded risk-cell" onclick="showRisk('gen')"></div>
+                            <div class="bg-red-500 rounded risk-cell" onclick="showRisk('gen')"></div>
+                            <div class="bg-red-600 rounded risk-cell flex items-center justify-center text-white text-base shadow-lg animate-pulse" onclick="showRisk('R1')">R1</div>
+
+                            <!-- Row 4 -->
+                            <div class="flex items-center justify-end pr-1">4</div>
+                            <div class="bg-green-200 rounded risk-cell" onclick="showRisk('gen')"></div>
+                            <div class="bg-yellow-200 rounded risk-cell" onclick="showRisk('gen')"></div>
+                            <div class="bg-orange-300 rounded risk-cell flex items-center justify-center text-slate-800 text-sm" onclick="showRisk('R4')">R4</div>
+                            <div class="bg-orange-500 rounded risk-cell flex items-center justify-center text-white text-sm" onclick="showRisk('R2')">R2</div>
+                            <div class="bg-red-500 rounded risk-cell" onclick="showRisk('gen')"></div>
+
+                            <!-- Row 3 -->
+                            <div class="flex items-center justify-end pr-1">3</div>
+                            <div class="bg-green-100 rounded risk-cell" onclick="showRisk('gen')"></div>
+                            <div class="bg-yellow-200 rounded risk-cell" onclick="showRisk('gen')"></div>
+                            <div class="bg-yellow-400 rounded risk-cell" onclick="showRisk('gen')"></div>
+                            <div class="bg-orange-400 rounded risk-cell flex items-center justify-center text-white text-sm" onclick="showRisk('R3')">R3</div>
+                            <div class="bg-orange-500 rounded risk-cell" onclick="showRisk('gen')"></div>
+
+                            <!-- Row 2 & 1 (Simplified for layout) -->
+                            <div class="col-span-6 bg-slate-50 rounded flex items-center justify-center text-slate-300 text-xs">Area Risiko Rendah (Diabaikan)</div>
+                        </div>
+                    </div>
+
+                    <!-- Detail Card (Dynamic) -->
+                    <div id="risk-detail-card" class="bg-white p-6 rounded-xl border border-slate-200 shadow-lg flex flex-col justify-center h-full transition-all duration-300">
+                        <div class="text-center text-slate-400">
+                            <i class="fa-solid fa-hand-pointer text-4xl mb-4"></i>
+                            <p>Klik kode risiko (R1, R2, R3, R4) pada matriks untuk melihat detail.</p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. Gap Analysis -->
+    <section id="gap" class="py-20 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold text-gov-900">Gap Analysis: Kondisi Aktual vs Ideal</h2>
+                <p class="text-slate-600 mt-2">Mengapa sistem vendor saat ini tidak lagi memadai?</p>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-8">
+                <!-- Card 1 -->
+                <div class="group relative bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-xl hover:border-red-200 transition-all">
+                    <div class="absolute top-0 right-0 bg-red-100 text-red-700 text-xs font-bold px-3 py-1 rounded-bl-xl rounded-tr-xl">GAP HUKUM</div>
+                    <div class="w-12 h-12 bg-red-50 text-red-600 rounded-full flex items-center justify-center mb-4 text-xl">
+                        <i class="fa-solid fa-scale-unbalanced"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-gov-900 mb-2">Keamanan & UU PDP</h3>
+                    <div class="space-y-3 text-sm">
+                        <div class="p-3 bg-slate-50 rounded border-l-4 border-slate-300">
+                            <span class="block text-xs font-bold text-slate-500 uppercase">Eksisting (Vendor)</span>
+                            <span class="text-slate-700">Tidak ada klausul audit keamanan & notifikasi kebocoran data.</span>
+                        </div>
+                        <div class="p-3 bg-puskesmas-50 rounded border-l-4 border-puskesmas-500">
+                            <span class="block text-xs font-bold text-puskesmas-700 uppercase">Ideal (Regulasi)</span>
+                            <span class="text-gov-800">Pengendali Data (Puskesmas) wajib menjamin standar teknis (Pasal 48 UU PDP).</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="group relative bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-xl hover:border-orange-200 transition-all">
+                    <div class="absolute top-0 right-0 bg-orange-100 text-orange-700 text-xs font-bold px-3 py-1 rounded-bl-xl rounded-tr-xl">GAP DATA</div>
+                    <div class="w-12 h-12 bg-orange-50 text-orange-600 rounded-full flex items-center justify-center mb-4 text-xl">
+                        <i class="fa-solid fa-database"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-gov-900 mb-2">Kepemilikan Data</h3>
+                    <div class="space-y-3 text-sm">
+                        <div class="p-3 bg-slate-50 rounded border-l-4 border-slate-300">
+                            <span class="block text-xs font-bold text-slate-500 uppercase">Eksisting (Vendor)</span>
+                            <span class="text-slate-700">Vendor Lock-in. Ekspor data sulit, format tidak standar.</span>
+                        </div>
+                        <div class="p-3 bg-puskesmas-50 rounded border-l-4 border-puskesmas-500">
+                            <span class="block text-xs font-bold text-puskesmas-700 uppercase">Ideal (Regulasi)</span>
+                            <span class="text-gov-800">RME adalah milik Fasyankes (PerMenKes 24/2022). Akses penuh wajib.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="group relative bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-xl hover:border-blue-200 transition-all">
+                    <div class="absolute top-0 right-0 bg-blue-100 text-blue-700 text-xs font-bold px-3 py-1 rounded-bl-xl rounded-tr-xl">GAP TEKNIS</div>
+                    <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mb-4 text-xl">
+                        <i class="fa-solid fa-code-branch"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-gov-900 mb-2">Fleksibilitas Sistem</h3>
+                    <div class="space-y-3 text-sm">
+                        <div class="p-3 bg-slate-50 rounded border-l-4 border-slate-300">
+                            <span class="block text-xs font-bold text-slate-500 uppercase">Eksisting (Vendor)</span>
+                            <span class="text-slate-700">Closed Source. Tidak bisa custom laporan lintas sektor.</span>
+                        </div>
+                        <div class="p-3 bg-puskesmas-50 rounded border-l-4 border-puskesmas-500">
+                            <span class="block text-xs font-bold text-puskesmas-700 uppercase">Ideal (Kebutuhan)</span>
+                            <span class="text-gov-800">Sistem Open Source, mudah integrasi (Bridging) & kustomisasi.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. Blueprint Solution (CSS Architecture) -->
+    <section id="blueprint" class="py-20 bg-slate-900 text-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid lg:grid-cols-12 gap-12 items-center">
+                
+                <div class="lg:col-span-4">
+                    <h2 class="text-3xl font-bold text-white mb-6">Blueprint Solusi: Arsitektur 3-Tier</h2>
+                    <p class="text-slate-300 mb-6 leading-relaxed">
+                        Solusi SIMPUS Mandiri dirancang menggunakan arsitektur modern yang memisahkan tampilan, logika, dan data. Seluruh sistem di-hosting di infrastruktur pemerintah daerah untuk menjamin keamanan.
+                    </p>
+                    <ul class="space-y-4">
+                        <li class="flex items-start gap-3">
+                            <i class="fa-solid fa-check-circle text-puskesmas-500 mt-1"></i>
+                            <div>
+                                <strong class="block text-white">Hosting di Data Center Kominfo</strong>
+                                <span class="text-sm text-slate-400">Memenuhi standar keamanan fisik & jaringan.</span>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <i class="fa-solid fa-check-circle text-puskesmas-500 mt-1"></i>
+                            <div>
+                                <strong class="block text-white">Akses Root Database</strong>
+                                <span class="text-sm text-slate-400">Puskesmas memegang kendali penuh atas data pasien.</span>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- The Diagram -->
+                <div class="lg:col-span-8 bg-slate-800 p-8 rounded-2xl border border-slate-700 relative overflow-hidden">
+                    <!-- Background Grid -->
+                    <div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(#64748b 1px, transparent 1px); background-size: 20px 20px;"></div>
+
+                    <div class="relative z-10 flex flex-col md:flex-row justify-between items-center gap-8">
+                        
+                        <!-- Tier 1: Presentation -->
+                        <div class="arch-node w-full md:w-48 text-center bg-white text-gov-900">
+                            <div class="text-puskesmas-600 mb-2 text-2xl"><i class="fa-solid fa-desktop"></i></div>
+                            <h4 class="font-bold text-sm">Presentation Tier</h4>
+                            <p class="text-xs text-slate-500 mt-1">Web App (Browser)</p>
+                            <div class="mt-2 text-[10px] bg-slate-100 py-1 rounded">User: Puskesmas</div>
+                        </div>
+
+                        <!-- Connector -->
+                        <div class="hidden md:block flex-1 h-0.5 bg-slate-500 relative">
+                            <div class="absolute -top-3 left-1/2 -translate-x-1/2 bg-slate-800 px-2 text-[10px] text-slate-400">HTTPS / VPN</div>
+                        </div>
+                        <div class="md:hidden w-0.5 h-12 bg-slate-500"></div>
+
+                        <!-- Tier 2 & 3 Container: Kominfo -->
+                        <div class="border-2 border-dashed border-puskesmas-500/50 bg-puskesmas-900/30 rounded-xl p-6 flex-1 w-full">
+                            <div class="absolute -top-3 left-4 bg-puskesmas-600 text-white px-3 py-1 text-xs font-bold rounded shadow-lg">
+                                <i class="fa-solid fa-server mr-1"></i> DATA CENTER KOMINFO
+                            </div>
+
+                            <div class="flex flex-col gap-6 mt-4">
+                                <!-- Tier 2: App -->
+                                <div class="arch-node w-full bg-white text-gov-900 flex items-center gap-4 p-4">
+                                    <div class="text-blue-600 text-2xl"><i class="fa-solid fa-microchip"></i></div>
+                                    <div class="text-left">
+                                        <h4 class="font-bold text-sm">Application Tier</h4>
+                                        <p class="text-xs text-slate-500">Server Logika & API Gateway</p>
+                                        <span class="text-[10px] text-blue-600 font-bold">Open Source (Laravel/Python)</span>
+                                    </div>
+                                </div>
+
+                                <!-- Connector Internal -->
+                                <div class="w-0.5 h-6 bg-slate-500 mx-auto"></div>
+
+                                <!-- Tier 3: Data -->
+                                <div class="arch-node w-full bg-white text-gov-900 flex items-center gap-4 p-4 border-l-4 border-l-green-500">
+                                    <div class="text-green-600 text-2xl"><i class="fa-solid fa-database"></i></div>
+                                    <div class="text-left">
+                                        <h4 class="font-bold text-sm">Data Tier (Database)</h4>
+                                        <p class="text-xs text-slate-500">Penyimpanan Utama</p>
+                                        <span class="text-[10px] text-green-600 font-bold">PostgreSQL (Full Ownership)</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. Impact & Dashboard Preview -->
+    <section id="impact" class="py-20 bg-slate-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid lg:grid-cols-2 gap-12">
+                
+                <!-- Cost Impact -->
+                <div>
+                    <h2 class="text-2xl font-bold text-gov-900 mb-4">Proyeksi Efisiensi Biaya</h2>
+                    <p class="text-slate-600 mb-6 text-sm">
+                        Perbandingan biaya akumulatif (5 Tahun) antara berlangganan Vendor (Biaya Berulang) vs Investasi Sistem Mandiri (Investasi Awal Tinggi, Biaya Operasional Rendah).
+                    </p>
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm chart-container">
+                        <canvas id="costChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Dashboard Preview -->
+                <div>
+                    <h2 class="text-2xl font-bold text-gov-900 mb-4">Solusi Masalah Visualisasi</h2>
+                    <p class="text-slate-600 mb-6 text-sm">
+                        Dengan sistem mandiri, juga bisa menampilkan kustomisasi fitur yang diinginkan contoh: Dashboard SPM Real-time bagi Kepala Puskesmas, yang mana ini bisa menyelesaikan masalah pelaporan manual.
+                    </p>
+                    
+                    <!-- Mockup UI -->
+                    <div class="bg-white p-1 rounded-xl border border-slate-300 shadow-xl">
+                        <div class="bg-slate-100 p-2 rounded-t-lg border-b border-slate-200 flex items-center gap-2">
+                            <div class="w-3 h-3 bg-red-400 rounded-full"></div>
+                            <div class="w-3 h-3 bg-yellow-400 rounded-full"></div>
+                            <div class="w-3 h-3 bg-green-400 rounded-full"></div>
+                            <span class="text-xs text-slate-500 ml-2 font-mono">dashboard_spm.puskesmas-urug.go.id</span>
+                        </div>
+                        <div class="p-4 bg-slate-50 grid grid-cols-2 gap-4">
+                            <!-- Stat Card -->
+                            <div class="bg-white p-3 rounded border border-slate-100 shadow-sm">
+                                <p class="text-[10px] text-slate-400 uppercase">Capaian SPM Ibu Hamil</p>
+                                <p class="text-2xl font-bold text-puskesmas-600">92%</p>
+                            </div>
+                            <div class="bg-white p-3 rounded border border-slate-100 shadow-sm">
+                                <p class="text-[10px] text-slate-400 uppercase">Total Kunjungan</p>
+                                <p class="text-2xl font-bold text-blue-600">1,240</p>
+                            </div>
+                            <!-- Mini Chart -->
+                            <div class="col-span-2 bg-white p-2 rounded border border-slate-100 shadow-sm h-32 relative">
+                                <canvas id="dashboardChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. Roadmap Section -->
+    <section class="py-20 bg-white border-t border-slate-200">
+        <div class="max-w-4xl mx-auto px-4 text-center">
+            <h2 class="text-3xl font-bold text-gov-900 mb-10">Roadmap Implementasi</h2>
+            
+            <div class="relative">
+                <!-- Vertical Line -->
+                <div class="absolute left-1/2 -translate-x-1/2 h-full w-1 bg-slate-200 top-0"></div>
+
+                <!-- Phase 1 -->
+                <div class="relative z-10 mb-12">
+                    <div class="w-12 h-12 bg-puskesmas-500 text-white rounded-full flex items-center justify-center text-lg font-bold mx-auto border-4 border-white shadow-lg">1</div>
+                    <div class="mt-4 bg-white p-6 rounded-xl border border-slate-200 shadow-sm max-w-md mx-auto relative hover:-translate-y-1 transition">
+                        <h3 class="font-bold text-gov-900">Fase I: Fondasi (Bulan 1-4)</h3>
+                        <p class="text-sm text-slate-600 mt-2">Instalasi Server di Kominfo, Database Setup, Modul Pendaftaran & RME Dasar.</p>
+                        <span class="absolute top-6 right-6 text-xs font-bold text-puskesmas-600 bg-puskesmas-50 px-2 py-1 rounded">Segera</span>
+                    </div>
+                </div>
+
+                <!-- Phase 2 -->
+                <div class="relative z-10 mb-12">
+                    <div class="w-12 h-12 bg-blue-500 text-white rounded-full flex items-center justify-center text-lg font-bold mx-auto border-4 border-white shadow-lg">2</div>
+                    <div class="mt-4 bg-white p-6 rounded-xl border border-slate-200 shadow-sm max-w-md mx-auto relative hover:-translate-y-1 transition">
+                        <h3 class="font-bold text-gov-900">Fase II: Integrasi (Bulan 5-7)</h3>
+                        <p class="text-sm text-slate-600 mt-2">Bridging BPJS (PCare), Integrasi Sisrute, dan Migrasi Data Lama.</p>
+                    </div>
+                </div>
+                
+                <!-- Phase 4 -->
+                <div class="relative z-10 mb-12">
+                    <div class="w-12 h-12 bg-blue-500 text-white rounded-full flex items-center justify-center text-lg font-bold mx-auto border-4 border-white shadow-lg">3</div>
+                    <div class="mt-4 bg-white p-6 rounded-xl border border-slate-200 shadow-sm max-w-md mx-auto relative hover:-translate-y-1 transition">
+                        <h3 class="font-bold text-gov-900">Fase III: Uji Coba (Bulan 8-12)</h3>
+                        <p class="text-sm text-slate-600 mt-2">Masih berjalan berdampingan dengan SIMPUS vendor sebelumnya. Pelatihan staf serta Evaluasi UI/UX oleh User</p>
+                    </div>
+                </div>
+
+                <!-- Phase 3 -->
+                <div class="relative z-10">
+                    <div class="w-12 h-12 bg-gov-900 text-white rounded-full flex items-center justify-center text-lg font-bold mx-auto border-4 border-white shadow-lg">4</div>
+                    <div class="mt-4 bg-white p-6 rounded-xl border border-slate-200 shadow-sm max-w-md mx-auto relative hover:-translate-y-1 transition">
+                        <h3 class="font-bold text-gov-900">Fase IV: Go-Live (Tahun ke-2)</h3>
+                        <p class="text-sm text-slate-600 mt-2">Operasional penuh sistem mandiri.</p>
+                    </div>
+                </div>
+
+                
+            </div>
+        </div>
+    </section>
+
+    <footer class="bg-gov-900 text-slate-400 py-10 text-center border-t border-slate-800">
+        <div class="max-w-7xl mx-auto px-4">
+            <p class="font-bold text-white mb-2">Blueprint Proposal Pengembangan Sistem Informasi Puskesmas (SIMPUS) Mandiri</p>
+            <p class="text-sm">Martin Nabhani, S.Kom | Latsar CPNS Tahun 2025</p>
+            <div class="mt-4 flex justify-center gap-4 text-xs">
+                <span><i class="fa-solid fa-building-columns"></i> Pusdikmin Polri</span>
+                <span><i class="fa-solid fa-location-dot"></i> Puskesmas Urug, Tasikmalaya</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- LOGIC SCRIPT -->
+    <script>
+        // --- Navigation Logic ---
+        function navTo(id) {
+            const el = document.getElementById(id);
+            if (el) el.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // --- Risk Matrix Interaction Logic ---
+        // Data Store for Risk Details based on your Gap Analysis
+        const riskDetails = {
+            'R1': {
+                title: 'R1: Keamanan Legal & UU PDP',
+                level: 'EKSTREM (5x5)',
+                color: 'text-red-600',
+                desc: 'PKS Vendor saat ini tidak memuat klausul wajib (Audit, Notifikasi Kebocoran) sesuai UU No. 27 Tahun 2022. Puskesmas sebagai Pengendali Data berisiko terkena sanksi hukum.',
+                fix: 'Sistem Mandiri yang di-hosting di Pemerintah (Kominfo) menjamin kepatuhan audit.'
+            },
+            'R2': {
+                title: 'R2: Kepemilikan Data',
+                level: 'TINGGI (4x5)',
+                color: 'text-orange-600',
+                desc: 'Vendor Lock-in. Data tersimpan di server vendor dengan format tertutup. Sulit untuk migrasi atau backup mandiri sesuai PerMenKes 24/2022.',
+                fix: 'Database Open Source (PostgreSQL) memberikan akses root penuh kepada Puskesmas.'
+            },
+            'R3': {
+                title: 'R3: Risiko Biaya',
+                level: 'TINGGI (3x4)',
+                color: 'text-orange-600',
+                desc: 'Ketergantungan pada biaya sewa tahunan (Recurring Cost) yang cenderung naik. Tidak menjadi aset tetap (Capital Asset).',
+                fix: 'Investasi awal sistem mandiri lebih tinggi, namun biaya operasional tahunan jauh lebih rendah.'
+            },
+            'R4': {
+                title: 'R4: Teknis Operasional',
+                level: 'TINGGI (4x3)',
+                color: 'text-orange-600',
+                desc: 'Sistem Closed Source sulit dikustomisasi untuk kebutuhan laporan lintas sektor. Sering terjadi downtime yang tidak bisa ditangani sendiri.',
+                fix: 'Kode sumber terbuka memungkinkan tim IT lokal melakukan perbaikan dan penambahan fitur.'
+            },
+            'gen': {
+                title: 'Risiko Umum',
+                level: 'Variable',
+                color: 'text-slate-600',
+                desc: 'Area ini mewakili risiko operasional standar yang dapat dimitigasi dengan SOP biasa.',
+                fix: 'Pantau secara berkala.'
+            }
+        };
+
+        function showRisk(code) {
+            const data = riskDetails[code];
+            const card = document.getElementById('risk-detail-card');
+            
+            // Dynamic content injection
+            card.innerHTML = `
+                <div class="animate-fade-in">
+                    <div class="flex justify-between items-start mb-4">
+                        <h3 class="text-xl font-bold text-gov-900">${data.title}</h3>
+                        <span class="text-xs font-bold px-2 py-1 bg-slate-100 rounded border border-slate-200 ${data.color}">${data.level}</span>
+                    </div>
+                    <p class="text-sm text-slate-600 mb-4 bg-slate-50 p-3 rounded border-l-4 border-slate-300">
+                        <strong>Masalah:</strong> ${data.desc}
+                    </p>
+                    <div class="mt-4">
+                        <h4 class="text-xs font-bold text-puskesmas-600 uppercase mb-2">Solusi Blueprint:</h4>
+                        <p class="text-sm text-gov-800"><i class="fa-solid fa-check text-puskesmas-500 mr-2"></i>${data.fix}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- Chart.js Implementations ---
+        document.addEventListener('DOMContentLoaded', function() {
+            
+            // 1. Cost Comparison Chart
+            const ctxCost = document.getElementById('costChart').getContext('2d');
+            new Chart(ctxCost, {
+                type: 'line',
+                data: {
+                    labels: ['Tahun 1', 'Tahun 2', 'Tahun 3', 'Tahun 4', 'Tahun 5'],
+                    datasets: [
+                        {
+                            label: 'Vendor (Biaya Sewa Akumulatif)',
+                            data: [6.6, 13.2, 19.8, 26.4, 33.3], // Increasing recurring cost
+                            borderColor: '#ef4444', // Red
+                            backgroundColor: 'rgba(239, 68, 68, 0.05)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Sistem Mandiri (Investasi + Maintenance)',
+                            data: [20, 22, 24, 26, 28], // High initial, low flat maintenance
+                            borderColor: '#14b8a6', // Teal
+                            backgroundColor: 'rgba(20, 184, 166, 0.05)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: { mode: 'index', intersect: false }
+                    },
+                    scales: {
+                        y: {
+                            title: { display: true, text: 'Juta Rupiah (Rp)' },
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+
+            // 2. Dashboard Mockup Chart
+            const ctxDash = document.getElementById('dashboardChart').getContext('2d');
+            new Chart(ctxDash, {
+                type: 'bar',
+                data: {
+                    labels: ['Prog. Jiwa', 'Prog. UsProd', 'Prog. Lansia', 'Prog. HIV', 'Prog. TB'],
+                    datasets: [{
+                        label: 'Capaian SPM (%)',
+                        data: [92, 88, 95, 76, 85],
+                        backgroundColor: [
+                            '#14b8a6', '#14b8a6', '#14b8a6', '#fca5a5', '#14b8a6' // Highlight low performance in red
+                        ],
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { display: false, max: 100 },
+                        x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
